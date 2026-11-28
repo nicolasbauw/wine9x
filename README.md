@@ -2,6 +2,16 @@
 
 This is port of Wine 1.7.55 to Windows 95/98/Me. It requires OpenGL 2.1 with BGRA extensions.
 
+## This fork
+
+Fork kept for [Bare86](https://github.com/nicolasbauw/bare86), which runs Win32 demos of 1998-2002 under HX DOS
+Extender and downloads its releases (`v1.7.55.45-bare86.N`: `wined3d.dll`, `winedd.dll`, `wined8.dll`, `wined9.dll`,
+built with MinGW, `WINED3D_SILENT=1`). Changes from upstream:
+
+- `ddraw/surface.c`: `Lock` accepts any `DDSURFACEDESC` size, as Windows does (Never Again by Ukonx passes the size of
+  an older structure and stopped on "error!: locking surface").
+- `d3d8/d3d8_main.c`: the D3D8 front end writes its own log file in debug builds.
+
 ## Full accelerated package
 This is only DirectX wrapper, if you need ready-to-use package for running DirectX, OpenGL or Glide application and games use this: https://github.com/JHRobotics/softgpu
 
