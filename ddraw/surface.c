@@ -1066,8 +1066,10 @@ static HRESULT WINAPI ddraw_surface7_Lock(IDirectDrawSurface7 *iface,
     if (surface_desc->dwSize != sizeof(DDSURFACEDESC) &&
             surface_desc->dwSize != sizeof(DDSURFACEDESC2))
     {
-        WARN("Invalid structure size %d, returning DDERR_INVALIDPARAMS\n", surface_desc->dwSize);
-        return DDERR_INVALIDPARAMS;
+        /* Bare86: Windows' DirectDraw accepts any size here (neveragain passes 16): the structure of this
+         * interface version is assumed, as Windows fills it. */
+        WARN("Invalid structure size %d, treated as %u\n", surface_desc->dwSize, (unsigned)sizeof(DDSURFACEDESC2));
+        surface_desc->dwSize = sizeof(DDSURFACEDESC2);
     }
     return surface_lock(surface, rect, surface_desc, flags, h);
 }
@@ -1084,8 +1086,10 @@ static HRESULT WINAPI ddraw_surface4_Lock(IDirectDrawSurface4 *iface, RECT *rect
     if (surface_desc->dwSize != sizeof(DDSURFACEDESC) &&
             surface_desc->dwSize != sizeof(DDSURFACEDESC2))
     {
-        WARN("Invalid structure size %d, returning DDERR_INVALIDPARAMS\n", surface_desc->dwSize);
-        return DDERR_INVALIDPARAMS;
+        /* Bare86: Windows' DirectDraw accepts any size here (neveragain passes 16): the structure of this
+         * interface version is assumed, as Windows fills it. */
+        WARN("Invalid structure size %d, treated as %u\n", surface_desc->dwSize, (unsigned)sizeof(DDSURFACEDESC2));
+        surface_desc->dwSize = sizeof(DDSURFACEDESC2);
     }
     return surface_lock(surface, rect, surface_desc, flags, h);
 }
@@ -1104,8 +1108,10 @@ static HRESULT WINAPI ddraw_surface3_Lock(IDirectDrawSurface3 *iface, RECT *rect
     if (surface_desc->dwSize != sizeof(DDSURFACEDESC) &&
             surface_desc->dwSize != sizeof(DDSURFACEDESC2))
     {
-        WARN("Invalid structure size %d, returning DDERR_INVALIDPARAMS\n", surface_desc->dwSize);
-        return DDERR_INVALIDPARAMS;
+        /* Bare86: Windows' DirectDraw accepts any size here (neveragain passes 16): the structure of this
+         * interface version is assumed, as Windows fills it. */
+        WARN("Invalid structure size %d, treated as %u\n", surface_desc->dwSize, (unsigned)sizeof(DDSURFACEDESC));
+        surface_desc->dwSize = sizeof(DDSURFACEDESC);
     }
 
     surface_desc2.dwSize = surface_desc->dwSize;
@@ -1130,8 +1136,10 @@ static HRESULT WINAPI ddraw_surface2_Lock(IDirectDrawSurface2 *iface, RECT *rect
     if (surface_desc->dwSize != sizeof(DDSURFACEDESC) &&
             surface_desc->dwSize != sizeof(DDSURFACEDESC2))
     {
-        WARN("Invalid structure size %d, returning DDERR_INVALIDPARAMS\n", surface_desc->dwSize);
-        return DDERR_INVALIDPARAMS;
+        /* Bare86: Windows' DirectDraw accepts any size here (neveragain passes 16): the structure of this
+         * interface version is assumed, as Windows fills it. */
+        WARN("Invalid structure size %d, treated as %u\n", surface_desc->dwSize, (unsigned)sizeof(DDSURFACEDESC));
+        surface_desc->dwSize = sizeof(DDSURFACEDESC);
     }
 
     surface_desc2.dwSize = surface_desc->dwSize;
@@ -1155,8 +1163,10 @@ static HRESULT WINAPI ddraw_surface1_Lock(IDirectDrawSurface *iface, RECT *rect,
     if (surface_desc->dwSize != sizeof(DDSURFACEDESC) &&
             surface_desc->dwSize != sizeof(DDSURFACEDESC2))
     {
-        WARN("Invalid structure size %d, returning DDERR_INVALIDPARAMS\n", surface_desc->dwSize);
-        return DDERR_INVALIDPARAMS;
+        /* Bare86: Windows' DirectDraw accepts any size here (neveragain passes 16): the structure of this
+         * interface version is assumed, as Windows fills it. */
+        WARN("Invalid structure size %d, treated as %u\n", surface_desc->dwSize, (unsigned)sizeof(DDSURFACEDESC));
+        surface_desc->dwSize = sizeof(DDSURFACEDESC);
     }
 
     surface_desc2.dwSize = surface_desc->dwSize;

@@ -226,3 +226,12 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, void *reserved)
 }
 
 #endif
+#ifndef WINED3D_STATIC
+/* Bare86: journal du canal d3d8 (sinon perdu : seules wined3d et winedd ouvrent le leur) */
+void wine_debug_logs_init(const char *logname);
+BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, void *reserved)
+{
+	if (reason == DLL_PROCESS_ATTACH) wine_debug_logs_init("d3d8.log");
+	return TRUE;
+}
+#endif
