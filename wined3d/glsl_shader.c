@@ -5695,8 +5695,11 @@ static void shader_glsl_ffp_vertex_lighting(struct wined3d_string_buffer *buffer
                 shader_addline(buffer, "dst.x = 1.0;\n");
                 if (legacy_lighting)
                 {
+                    /* Bare86: a range of 0 (Direct3D 6 programs often leave it so) keeps the distance attenuation
+                     * 1 / (c + l d + q d^2) of the fixed-function OpenGL path, which ignores the range. */
+                    shader_addline(buffer, "if (ffp_light[%u].range > 0.0)\n{\n", i);
                     shader_addline(buffer, "dst.y = (ffp_light[%u].range - dst.y) / ffp_light[%u].range;\n", i, i);
-                    shader_addline(buffer, "dst.z = dst.y * dst.y;\n");
+                    shader_addline(buffer, "dst.z = dst.y * dst.y;\n}\n");
                 }
                 else
                 {
@@ -5706,6 +5709,8 @@ static void shader_glsl_ffp_vertex_lighting(struct wined3d_string_buffer *buffer
                         " ffp_light[%u].l_att, ffp_light[%u].q_att));\n", i, i, i);
                 if (!legacy_lighting)
                     shader_addline(buffer, "att = 1.0 / att;\n");
+                else
+                    shader_addline(buffer, "if (ffp_light[%u].range <= 0.0) att = 1.0 / att;\n", i);
                 shader_addline(buffer, "ambient += ffp_light[%u].ambient.xyz * att;\n", i);
                 if (!settings->normal)
                 {
@@ -5733,8 +5738,11 @@ static void shader_glsl_ffp_vertex_lighting(struct wined3d_string_buffer *buffer
                 shader_addline(buffer, "dst.x = 1.0;\n");
                 if (legacy_lighting)
                 {
+                    /* Bare86: a range of 0 (Direct3D 6 programs often leave it so) keeps the distance attenuation
+                     * 1 / (c + l d + q d^2) of the fixed-function OpenGL path, which ignores the range. */
+                    shader_addline(buffer, "if (ffp_light[%u].range > 0.0)\n{\n", i);
                     shader_addline(buffer, "dst.y = (ffp_light[%u].range - dst.y) / ffp_light[%u].range;\n", i, i);
-                    shader_addline(buffer, "dst.z = dst.y * dst.y;\n");
+                    shader_addline(buffer, "dst.z = dst.y * dst.y;\n}\n");
                 }
                 else
                 {
@@ -5748,9 +5756,10 @@ static void shader_glsl_ffp_vertex_lighting(struct wined3d_string_buffer *buffer
                         " / (ffp_light[%u].cos_htheta - ffp_light[%u].cos_hphi), ffp_light[%u].falloff);\n",
                         i, i, i, i);
                 if (legacy_lighting)
-                    shader_addline(buffer, "att *= dot(dst.xyz, vec3(ffp_light[%u].c_att,"
+                    shader_addline(buffer, "att *= ffp_light[%u].range > 0.0 ? dot(dst.xyz, vec3(ffp_light[%u].c_att,"
+                            " ffp_light[%u].l_att, ffp_light[%u].q_att)) : 1.0 / dot(dst.xyz, vec3(ffp_light[%u].c_att,"
                             " ffp_light[%u].l_att, ffp_light[%u].q_att));\n",
-                            i, i, i);
+                            i, i, i, i, i, i, i);
                 else
                     shader_addline(buffer, "att /= dot(dst.xyz, vec3(ffp_light[%u].c_att,"
                             " ffp_light[%u].l_att, ffp_light[%u].q_att));\n",
