@@ -11,6 +11,9 @@ built with MinGW, `WINED3D_SILENT=1`). Changes from upstream:
 - `ddraw/surface.c`: `Lock` accepts any `DDSURFACEDESC` size, as Windows does (Never Again by Ukonx passes the size of
   an older structure and stopped on "error!: locking surface").
 - `d3d8/d3d8_main.c`: the D3D8 front end writes its own log file in debug builds.
+- `wined3d/glsl_shader.c` (bare86.2): in the GLSL fixed-function vertex pipeline, the legacy lighting of Direct3D 6 and
+  before keeps the attenuation of the fixed-function OpenGL path, 1 / (c + l d + q d²), for a light whose range is 0
+  (MADNESS by Orion leaves it so; the legacy formula divided by the range and the scene was black).
 
 ## Full accelerated package
 This is only DirectX wrapper, if you need ready-to-use package for running DirectX, OpenGL or Glide application and games use this: https://github.com/JHRobotics/softgpu
