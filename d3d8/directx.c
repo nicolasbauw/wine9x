@@ -240,6 +240,13 @@ static HRESULT WINAPI d3d8_CheckDeviceFormat(IDirect3D8 *iface, UINT adapter, D3
     TRACE("iface %p, adapter %u, device_type %#x, adapter_format %#x, usage %#x, resource_type %#x, format %#x.\n",
             iface, adapter, device_type, adapter_format, usage, resource_type, format);
 
+    /* bare86 : les cartes de l'époque D3D8 n'annonçaient pas de texture L8, et D3DX8
+     * se replie alors sur X8R8G8B8 pour une image en niveaux de gris. Time Edge (Function)
+     * exige ce repli (« Texture::combine failed » sinon). CreateTexture accepte toujours L8. */
+    if (format == D3DFMT_L8 && (resource_type == D3DRTYPE_TEXTURE
+            || resource_type == D3DRTYPE_CUBETEXTURE || resource_type == D3DRTYPE_VOLUMETEXTURE))
+        return D3DERR_NOTAVAILABLE;
+
     switch (resource_type)
     {
         case D3DRTYPE_VERTEXBUFFER:
