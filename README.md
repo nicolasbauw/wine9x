@@ -17,6 +17,10 @@ built with MinGW, `WINED3D_SILENT=1`). Changes from upstream:
 - `d3d8/surface.c` (bare86.3): `LockRect` clips a rectangle that starts inside the surface but ends beyond it, instead of
   returning `D3DERR_INVALIDCALL` (Miracle by Addict locks a 2x1 texture with a stale {0,0,256,1}; the native runtime of
   the time accepted it).
+- `d3d8/directx.c` (bare86.4): `CheckDeviceFormat` answers `D3DERR_NOTAVAILABLE` for L8 textures (plain, cube and volume;
+  `CreateTexture` still accepts L8). D3DX8 asks it when a program loads a grayscale JPEG with `D3DFMT_UNKNOWN` and then
+  creates an L8 texture; Time Edge by Function requires the X8R8G8B8 it got on its authors' machines ("Texture::combine
+  failed"). Direct3D 9 is unchanged.
 
 ## Full accelerated package
 This is only DirectX wrapper, if you need ready-to-use package for running DirectX, OpenGL or Glide application and games use this: https://github.com/JHRobotics/softgpu
