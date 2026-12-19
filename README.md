@@ -14,6 +14,9 @@ built with MinGW, `WINED3D_SILENT=1`). Changes from upstream:
 - `wined3d/glsl_shader.c` (bare86.2): in the GLSL fixed-function vertex pipeline, the legacy lighting of Direct3D 6 and
   before keeps the attenuation of the fixed-function OpenGL path, 1 / (c + l d + q d²), for a light whose range is 0
   (MADNESS by Orion leaves it so; the legacy formula divided by the range and the scene was black).
+- `d3d8/surface.c` (bare86.3): `LockRect` clips a rectangle that starts inside the surface but ends beyond it, instead of
+  returning `D3DERR_INVALIDCALL` (Miracle by Addict locks a 2x1 texture with a stale {0,0,256,1}; the native runtime of
+  the time accepted it).
 
 ## Full accelerated package
 This is only DirectX wrapper, if you need ready-to-use package for running DirectX, OpenGL or Glide application and games use this: https://github.com/JHRobotics/softgpu
