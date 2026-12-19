@@ -218,18 +218,20 @@ static HRESULT WINAPI d3d8_surface_LockRect(IDirect3DSurface8 *iface,
                 || (rect->top < 0)
                 || (rect->left >= rect->right)
                 || (rect->top >= rect->bottom)
-                || (rect->right > desc.Width)
-                || (rect->bottom > desc.Height))
+                || ((UINT)rect->left >= desc.Width)
+                || ((UINT)rect->top >= desc.Height))
         {
             WARN("Trying to lock an invalid rectangle, returning D3DERR_INVALIDCALL\n");
             wined3d_mutex_unlock();
 
             return D3DERR_INVALIDCALL;
         }
+        /* A rectangle that starts inside the surface but ends beyond it is clipped: programs written against the
+         * old native runtime lock a 2x1 texture with a stale {0,0,256,1} (Miracle, by LaCube). */
         box.left = rect->left;
         box.top = rect->top;
-        box.right = rect->right;
-        box.bottom = rect->bottom;
+        box.right = (UINT)rect->right > desc.Width ? desc.Width : rect->right;
+        box.bottom = (UINT)rect->bottom > desc.Height ? desc.Height : rect->bottom;
         box.front = 0;
         box.back = 1;
     }
