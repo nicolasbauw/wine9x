@@ -500,6 +500,11 @@ static HRESULT ddraw_surface_set_palette(struct ddraw_surface *surface, IDirectD
         }
         ddraw_surface_update_frontbuffer(surface, NULL, FALSE);
     }
+    /* A palettized texture is converted with its own palette when it is loaded (P8 textures, offered by
+     * EnumTextureFormats as the Voodoo cards of the time did). */
+    if (surface->wined3d_texture && surface->surface_desc.ddsCaps.dwCaps & DDSCAPS_TEXTURE
+            && !(surface->surface_desc.ddsCaps.dwCaps2 & DDSCAPS2_MIPMAPSUBLEVEL))
+        wined3d_texture_set_palette(surface->wined3d_texture, palette_impl ? palette_impl->wineD3DPalette : NULL);
     if (palette_impl)
         IDirectDrawPalette_AddRef(&palette_impl->IDirectDrawPalette_iface);
     if (prev)

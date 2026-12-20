@@ -129,6 +129,8 @@ HRESULT CDECL wined3d_palette_set_entries(struct wined3d_palette *palette,
         }
     }
 
+    ++palette->version;
+
     return WINED3D_OK;
 }
 

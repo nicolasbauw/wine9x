@@ -488,6 +488,16 @@ void wined3d_texture_load(struct wined3d_texture *texture,
         texture->async.gl_color_key = texture->async.src_blt_color_key;
     }
 
+    if (texture->palette && texture->palette_version != texture->palette->version)
+    {
+        TRACE("Reloading because of palette change.\n");
+        for (i = 0; i < sub_count; i++)
+            texture->texture_ops->texture_sub_resource_add_dirty_region(texture->sub_resources[i], NULL);
+        wined3d_texture_set_dirty(texture);
+
+        texture->palette_version = texture->palette->version;
+    }
+
     if (texture->flags & flag)
     {
         TRACE("Texture %p not dirty, nothing to do.\n", texture);
@@ -602,6 +612,16 @@ HRESULT CDECL wined3d_texture_set_color_key(struct wined3d_texture *texture,
     wined3d_cs_emit_set_color_key(device->cs, texture, flags, color_key);
 
     return WINED3D_OK;
+}
+
+/* DirectDraw palette of a palettized texture. The caller keeps the palette alive while it is set. */
+void CDECL wined3d_texture_set_palette(struct wined3d_texture *texture, struct wined3d_palette *palette)
+{
+    TRACE("texture %p, palette %p.\n", texture, palette);
+
+    texture->palette = palette;
+    /* Reload at the next use, with the new colors. */
+    texture->palette_version = palette ? palette->version - 1 : 0;
 }
 
 HRESULT CDECL wined3d_texture_update_desc(struct wined3d_texture *texture, UINT width, UINT height,

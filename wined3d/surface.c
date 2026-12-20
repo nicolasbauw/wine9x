@@ -4959,7 +4959,9 @@ static HRESULT surface_load_texture(struct wined3d_surface *surface,
             context_release(context);
             return E_OUTOFMEMORY;
         }
-        if (texture->swapchain && texture->swapchain->palette)
+        if (texture->palette)
+            palette = texture->palette;
+        else if (texture->swapchain && texture->swapchain->palette)
             palette = texture->swapchain->palette;
         conversion->convert(data.addr, src_pitch, mem, dst_pitch,
                 width, height, palette, &texture->async.gl_color_key);

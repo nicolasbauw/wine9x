@@ -2326,6 +2326,10 @@ struct wined3d_texture
     DWORD flags;
     GLenum target;
 
+    /* DirectDraw palette of a P8 texture (ddraw SetPalette), used to convert it when it is loaded. */
+    struct wined3d_palette *palette;
+    LONG palette_version;
+
     /* May only be accessed from the command stream worker thread. */
     struct wined3d_texture_async
     {
@@ -3291,6 +3295,8 @@ struct wined3d_palette
     unsigned int size;
     RGBQUAD colors[256];
     DWORD flags;
+    /* Incremented by every SetEntries: palettized textures reload when it changes. */
+    LONG version;
 };
 
 /* DirectDraw utility functions */

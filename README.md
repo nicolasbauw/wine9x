@@ -21,6 +21,10 @@ built with MinGW, `WINED3D_SILENT=1`). Changes from upstream:
   `CreateTexture` still accepts L8). D3DX8 asks it when a program loads a grayscale JPEG with `D3DFMT_UNKNOWN` and then
   creates an L8 texture; Time Edge by Function requires the X8R8G8B8 it got on its authors' machines ("Texture::combine
   failed"). Direct3D 9 is unchanged.
+- `ddraw/device.c`, `ddraw/surface.c`, `wined3d/texture.c` (bare86.5): `EnumTextureFormats` offers 8-bit palettized
+  textures (P8) like the Voodoo, G400 and Riva cards of the time, and a P8 texture is converted to 32 bits with the
+  palette set on it by `SetPalette` (reloaded when that palette changes), instead of the primary's. Platipus by
+  Incognita stopped on "load_texture('dat\land.tga')": its engine finds no P8 format for its 8-bit TGA.
 
 ## Full accelerated package
 This is only DirectX wrapper, if you need ready-to-use package for running DirectX, OpenGL or Glide application and games use this: https://github.com/JHRobotics/softgpu
