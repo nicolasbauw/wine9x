@@ -25,6 +25,12 @@ built with MinGW, `WINED3D_SILENT=1`). Changes from upstream:
   textures (P8) like the Voodoo, G400 and Riva cards of the time, and a P8 texture is converted to 32 bits with the
   palette set on it by `SetPalette` (reloaded when that palette changes), instead of the primary's. Platipus by
   Incognita stopped on "load_texture('dat\land.tga')": its engine finds no P8 format for its 8-bit TGA.
+- `ddraw/device.c`, `ddraw/surface.c`, `ddraw/ddraw_private.h` (bare86.6): several Direct3D devices on one DirectDraw
+  object are accepted (Wine refuses the second with `DDERR_INVALIDPARAMS`). They share the wined3d device; the render
+  target, the depth buffer and the viewport of a device are put back when it begins a scene, clears or sets its viewport.
+  The render states, textures and matrices are common to all the devices. "p" by Elevator creates a main device and
+  three 1x1, 160x120 and 256x256 ones on the back buffer, offscreen surfaces and a texture target (it draws only
+  through the first); lbt by Anal Probejection does the same.
 
 ## Full accelerated package
 This is only DirectX wrapper, if you need ready-to-use package for running DirectX, OpenGL or Glide application and games use this: https://github.com/JHRobotics/softgpu
