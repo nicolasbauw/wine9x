@@ -1809,7 +1809,9 @@ static HRESULT ddraw_surface_attach_surface(struct ddraw_surface *This, struct d
     This->next_attached = Surf;
 
     /* Check if the WineD3D depth stencil needs updating */
-    if (This->ddraw->d3ddevice)
+    if (This->ddraw->active_device)
+        d3d_device_update_depth_stencil(This->ddraw->active_device);
+    else if (This->ddraw->d3ddevice)
         d3d_device_update_depth_stencil(This->ddraw->d3ddevice);
 
     wined3d_mutex_unlock();
@@ -2001,7 +2003,9 @@ static HRESULT ddraw_surface_delete_attached_surface(struct ddraw_surface *surfa
     attachment->first_attached = attachment;
 
     /* Check if the wined3d depth stencil needs updating. */
-    if (surface->ddraw->d3ddevice)
+    if (surface->ddraw->active_device)
+        d3d_device_update_depth_stencil(surface->ddraw->active_device);
+    else if (surface->ddraw->d3ddevice)
         d3d_device_update_depth_stencil(surface->ddraw->d3ddevice);
     wined3d_mutex_unlock();
 

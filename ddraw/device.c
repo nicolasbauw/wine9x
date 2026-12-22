@@ -220,6 +220,8 @@ static ULONG WINAPI d3d_device1_AddRef(IDirect3DDevice *iface)
     return IUnknown_AddRef(device->outer_unknown);
 }
 
+static void d3d_device_make_current(struct d3d_device *device);
+
 static ULONG WINAPI d3d_device_inner_Release(IUnknown *iface)
 {
     struct d3d_device *This = impl_from_IUnknown(iface);
@@ -246,7 +248,21 @@ static ULONG WINAPI d3d_device_inner_Release(IUnknown *iface)
         if (This->vertex_buffer)
             wined3d_buffer_decref(This->vertex_buffer);
 
-        wined3d_device_set_rendertarget_view(This->wined3d_device, 0, NULL, FALSE);
+        if (This->ddraw && This->ddraw->d3ddevice && This->ddraw->d3ddevice != This)
+        {
+            /* A second device of the ddraw object: give the wined3d device back to the first one. */
+            if (This->ddraw->active_device == This)
+            {
+                This->ddraw->active_device = NULL;
+                d3d_device_make_current(This->ddraw->d3ddevice);
+            }
+        }
+        else
+        {
+            wined3d_device_set_rendertarget_view(This->wined3d_device, 0, NULL, FALSE);
+            if (This->ddraw)
+                This->ddraw->active_device = NULL;
+        }
 
         /* Release the wined3d device. This won't destroy it. */
         if (!wined3d_device_decref(This->wined3d_device))
@@ -318,7 +334,7 @@ static ULONG WINAPI d3d_device_inner_Release(IUnknown *iface)
 
         /* Releasing the render target above may have released the last
          * reference to the ddraw object. */
-        if (This->ddraw)
+        if (This->ddraw && This->ddraw->d3ddevice == This)
             This->ddraw->d3ddevice = NULL;
 
         /* Now free the structure */
@@ -1469,6 +1485,35 @@ static HRESULT WINAPI d3d_device1_DeleteMatrix(IDirect3DDevice *iface, D3DMATRIX
  *  started scene).
  *
  *****************************************************************************/
+/* Windows allows several Direct3D devices per DirectDraw object (gl-four in "p" by ELEVATOR draws into a second
+ * device on an offscreen surface). They all share the wined3d device here: the render target, depth stencil and
+ * viewport of a device are put back on the wined3d device when it renders again after another device. */
+static void d3d_device_make_current(struct d3d_device *device)
+{
+    struct ddraw *ddraw = device->ddraw;
+    struct d3d_device *prev;
+    IDirectDrawSurface7 *rt = NULL;
+
+    if (!ddraw || ddraw->active_device == device || !device->rt_iface)
+        return;
+    if (FAILED(IUnknown_QueryInterface(device->rt_iface, &IID_IDirectDrawSurface7, (void **)&rt)))
+        return;
+
+    TRACE("Switching the wined3d device from device %p to device %p.\n", ddraw->active_device, device);
+    if ((prev = ddraw->active_device))
+    {
+        wined3d_device_get_viewport(device->wined3d_device, &prev->saved_viewport);
+        prev->has_saved_viewport = TRUE;
+    }
+    wined3d_device_set_rendertarget_view(device->wined3d_device, 0,
+            ddraw_surface_get_rendertarget_view(impl_from_IDirectDrawSurface7(rt)), !device->has_saved_viewport);
+    IDirectDrawSurface7_Release(rt);
+    if (device->has_saved_viewport)
+        wined3d_device_set_viewport(device->wined3d_device, &device->saved_viewport);
+    ddraw->active_device = device;
+    d3d_device_update_depth_stencil(device);
+}
+
 static HRESULT d3d_device7_BeginScene(IDirect3DDevice7 *iface)
 {
     struct d3d_device *device = impl_from_IDirect3DDevice7(iface);
@@ -1477,6 +1522,7 @@ static HRESULT d3d_device7_BeginScene(IDirect3DDevice7 *iface)
     TRACE("iface %p.\n", iface);
 
     wined3d_mutex_lock();
+    d3d_device_make_current(device);
     hr = wined3d_device_begin_scene(device->wined3d_device);
     wined3d_mutex_unlock();
 
@@ -1830,6 +1876,8 @@ static HRESULT d3d_device_set_render_target(struct d3d_device *device,
     IUnknown_AddRef(rt_iface);
     IUnknown_Release(device->rt_iface);
     device->rt_iface = rt_iface;
+    if (device->ddraw)
+        device->ddraw->active_device = device;
     d3d_device_update_depth_stencil(device);
 
     return D3D_OK;
@@ -5167,6 +5215,7 @@ static HRESULT d3d_device7_Clear(IDirect3DDevice7 *iface, DWORD count,
             iface, count, rects, flags, color, z, stencil);
 
     wined3d_mutex_lock();
+    d3d_device_make_current(This);
     hr = wined3d_device_clear(This->wined3d_device, count, (RECT *)rects, flags, &c, z, stencil);
     wined3d_mutex_unlock();
 
@@ -5220,6 +5269,7 @@ static HRESULT d3d_device7_SetViewport(IDirect3DDevice7 *iface, D3DVIEWPORT7 *vi
 
     /* Note: D3DVIEWPORT7 is compatible with struct wined3d_viewport. */
     wined3d_mutex_lock();
+    d3d_device_make_current(device);
     wined3d_device_set_viewport(device->wined3d_device, (struct wined3d_viewport *)viewport);
     wined3d_mutex_unlock();
 
@@ -6827,6 +6877,11 @@ static HRESULT d3d_device_init(struct d3d_device *device, struct ddraw *ddraw,
     wined3d_device_incref(ddraw->wined3d_device);
 
     /* Render to the back buffer */
+    if (ddraw->active_device)
+    {
+        wined3d_device_get_viewport(ddraw->wined3d_device, &ddraw->active_device->saved_viewport);
+        ddraw->active_device->has_saved_viewport = TRUE;
+    }
     if (FAILED(hr = wined3d_device_set_rendertarget_view(ddraw->wined3d_device,
             0, ddraw_surface_get_rendertarget_view(target), TRUE)))
     {
@@ -6839,6 +6894,13 @@ static HRESULT d3d_device_init(struct d3d_device *device, struct ddraw *ddraw,
     if (version != 1)
         IUnknown_AddRef(device->rt_iface);
 
+    ddraw->active_device = device;
+    if (ddraw->d3ddevice)
+    {
+        /* The render states are those of the first device: leave them alone. */
+        d3d_device_update_depth_stencil(device);
+        return D3D_OK;
+    }
     ddraw->d3ddevice = device;
 
     wined3d_device_set_render_state(ddraw->wined3d_device, WINED3D_RS_ZENABLE,
@@ -6891,10 +6953,7 @@ HRESULT d3d_device_create(struct ddraw *ddraw, struct ddraw_surface *target, IUn
     }
 
     if (ddraw->d3ddevice)
-    {
-        FIXME("Only one Direct3D device per DirectDraw object supported.\n");
-        return DDERR_INVALIDPARAMS;
-    }
+        FIXME("Several Direct3D devices on DirectDraw object %p: they share its wined3d device.\n", ddraw);
 
     object = calloc(1, sizeof(*object));
     if (!object)

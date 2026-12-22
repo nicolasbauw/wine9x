@@ -101,6 +101,8 @@ struct ddraw
     /* D3D things */
     HWND                    d3d_window;
     struct d3d_device *d3ddevice;
+    /* Device whose render target the wined3d device renders to (several devices may share it). */
+    struct d3d_device *active_device;
     int                     d3dversion;
 
     /* Various HWNDs */
@@ -313,6 +315,9 @@ struct d3d_device
     struct list viewport_list;
     struct d3d_viewport *current_viewport;
     D3DVIEWPORT7 active_viewport;
+    /* wined3d viewport saved when another device of the same ddraw object took the wined3d device. */
+    struct wined3d_viewport saved_viewport;
+    BOOL has_saved_viewport;
 
     /* Required to keep track which of two available texture blending modes in d3ddevice3 is used */
     BOOL legacyTextureBlending;
