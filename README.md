@@ -31,6 +31,10 @@ built with MinGW, `WINED3D_SILENT=1`). Changes from upstream:
   The render states, textures and matrices are common to all the devices. "p" by Elevator creates a main device and
   three 1x1, 160x120 and 256x256 ones on the back buffer, offscreen surfaces and a texture target (it draws only
   through the first); lbt by Anal Probejection does the same.
+- `ddraw/surface.c` (bare86.7): `Blt` without a source surface and without `DDBLT_COLORFILL` or `DDBLT_DEPTHFILL` returns
+  `DDERR_INVALIDPARAMS`, as Wine and Windows do, instead of passing the null source to wined3d (a crash in
+  `wined3d_surface_blt`). Discoteque by Fadeout: the zip of the CD 54 is flattened (its `Images`, `Textures`, `Scenes` and
+  `Music` folders are missing), the images do not open and the demo blits from a surface it could not create.
 
 ## Full accelerated package
 This is only DirectX wrapper, if you need ready-to-use package for running DirectX, OpenGL or Glide application and games use this: https://github.com/JHRobotics/softgpu
